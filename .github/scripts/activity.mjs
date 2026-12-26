@@ -1,12 +1,17 @@
-// Draws assets/activity-light.svg and activity-dark.svg from public GitHub activity.
+// Draws the README pictures from GitHub activity: the line that writes "ahmed" and runs on
+// into the last 52 weeks, plus the yearly history and streak figures.
 // Runs nightly from .github/workflows/activity.yml. No dependencies.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const MARKUP = ["HTML", "CSS", "SCSS", "Hack"]; // left out of the language split
 const THEMES = {
-  light: { ink: "#1f2328", soft: "#59636e", accent: "#1f883d", rest: "#afb8c1", rule: "#d1d9e0" },
-  dark: { ink: "#f0f6fc", soft: "#9198a1", accent: "#3fb950", rest: "#59636e", rule: "#3d444d" },
+  light: { ink: "#1f2328", soft: "#59636e", accent: "#1f883d", rest: "#818b98" },
+  dark: { ink: "#f0f6fc", soft: "#9198a1", accent: "#3fb950", rest: "#656c76" },
 };
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif";
+
+// "ahmed" in one stroke, on a baseline at y 184, ending at x 642.4
+const NAME = "M0 184.0L74.0 184.0C94.0 184.0 112.2 167.4 115.5 147.0C118.7 126.6 105.8 110.0 86.6 110.0C67.4 110.0 49.2 126.6 45.9 147.0C42.7 167.4 55.6 184.0 74.8 184.0C94.0 184.0 112.2 167.4 115.5 147.0L121.4 110.0L113.6 158.8C111.4 172.7 120.8 184.0 134.7 184.0C159.9 184.0 187.9 138.1 207.2 101.1C222.2 72.3 232.0 56.7 234.4 41.9C236.3 30.1 233.6 24.2 227.6 24.2C218.0 24.2 209.0 43.4 205.2 67.1L186.5 184.0L193.2 142.6C196.4 122.4 210.2 110.0 228.0 110.0C244.5 110.0 252.4 123.7 248.9 145.5L246.8 158.8C244.6 172.7 254.0 184.0 267.9 184.0C287.2 184.0 296.0 110.0 319.7 110.0C333.0 110.0 337.1 121.8 334.2 139.6L327.1 184.0L333.8 142.6C337.0 122.4 349.5 110.0 365.6 110.0C380.2 110.0 387.1 123.7 383.6 145.5L377.4 184.0L384.1 142.6C387.3 122.4 399.8 110.0 415.9 110.0C430.5 110.0 437.4 123.7 433.9 145.5L431.8 158.8C429.6 172.7 439.0 184.0 452.9 184.0C485.5 184.0 538.9 164.8 543.4 136.6C546.0 120.4 535.8 110.0 519.5 110.0C498.8 110.0 482.1 126.3 478.7 147.7C475.1 169.9 488.4 184.0 513.6 184.0L535.8 184.0L581.7 184.0C601.6 184.0 619.9 167.4 623.1 147.0C626.4 126.6 613.5 110.0 594.3 110.0C575.1 110.0 556.8 126.6 553.6 147.0C550.3 167.4 563.2 184.0 582.4 184.0C601.6 184.0 619.9 167.4 623.1 147.0L642.8 24.2L621.2 158.8C619.0 172.7 628.5 184.0 642.4 184.0";
 
 async function gql(query, login) {
   const res = await fetch("https://api.github.com/graphql", {
@@ -56,13 +61,12 @@ export function summarise({ days, languages }, today) {
   if (!days[i][1]) i--;
   while (i >= 0 && days[i][1]) current++, i--;
 
-  // whole weeks, Sunday first, ending with this one
-  const tail = new Date(`${today}T00:00:00Z`).getUTCDay() + 1;
-  const recent = days.slice(-(52 * 7 + tail));
+  // 52 full weeks counted back from today, so the last point is never a half week
+  const recent = days.slice(-52 * 7);
   const weeks = [];
   for (let w = 0; w < recent.length; w += 7) {
     const chunk = recent.slice(w, w + 7);
-    weeks.push({ start: chunk[0][0], end: chunk.at(-1)[0], total: chunk.reduce((n, d) => n + d[1], 0) });
+    weeks.push({ end: chunk.at(-1)[0], total: chunk.reduce((n, d) => n + d[1], 0) });
   }
   const code = Object.entries(languages).filter(([name]) => !MARKUP.includes(name)).sort((a, b) => b[1] - a[1]);
   const size = code.reduce((n, l) => n + l[1], 0);
@@ -73,59 +77,104 @@ export function summarise({ days, languages }, today) {
   };
 }
 
-export function draw(s, c) {
-  const W = 846, H = 602, num = (n) => n.toLocaleString("en-US"), r1 = (n) => Math.round(n * 10) / 10;
-  const text = (x, y, str, { size = 18, fill = c.soft, weight = 400, anchor = "start" } = {}) =>
-    `<text x="${r1(x)}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${str}</text>`;
-  const plural = (n) => `${n} day${n === 1 ? "" : "s"}`;
-  let out = "";
+const num = (n) => n.toLocaleString("en-US");
+const r1 = (n) => Math.round(n * 10) / 10;
+const text = (x, y, str, fill, { size = 16, weight = 400, anchor = "start" } = {}) =>
+  `<text x="${r1(x)}" y="${r1(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${str}</text>`;
 
-  out += text(-4, 60, num(s.byYear[s.year] ?? 0), { size: 80, weight: 600, fill: c.ink }) + text(0, 94, `contributions in ${s.year}`);
-  [[plural(s.current), "current streak"], [plural(s.longest), "longest streak"], [num(s.active), `active days in ${s.year}`]]
-    .forEach(([value, label], i) => {
-      const x = [340, 500, 670][i];
-      out += text(x - 1, 60, value, { size: 36, weight: 600, fill: c.ink }) + text(x, 94, label);
-    });
+const place = (path, scale, dx, base) =>
+  path.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${r1(x * scale + dx)} ${r1((y - 184) * scale + base)}`);
 
-  // weekly columns
-  const base = 322, tall = 150, slot = W / s.weeks.length, wide = 12;
-  const peak = s.weeks.reduce((a, b) => (b.total > a.total ? b : a));
-  let month = "", lastLabel = -99;
-  s.weeks.forEach((w, i) => {
-    const x = i * slot + (slot - wide) / 2, h = w.total ? Math.max(3, (w.total / peak.total) * tall) : 0;
-    const r = Math.min(4, h);
-    if (h) out += `<path class="up" style="animation-delay:${i * 14}ms" fill="${c.accent}" d="M${r1(x)} ${base}v${r1(r - h)}q0 ${-r} ${r} ${-r}h${wide - 2 * r}q${r} 0 ${r} ${r}V${base}Z"/>`;
-    if (w === peak) out += text(x + wide / 2, base - tall - 10, `${num(w.total)} in a week`, { fill: c.ink, anchor: i > 47 ? "end" : i < 5 ? "start" : "middle" });
-    const m = new Date(`${w.end}T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
-    if (m !== month && x - lastLabel > 44 && x < W - 34) {
-      if (month) out += text(x, base + 26, m), (lastLabel = x);
-      month = m;
-    }
+// a smooth line through every weekly total that never rises above or dips below the real values
+function curve(points) {
+  const n = points.length, slope = [], tan = [];
+  for (let i = 0; i < n - 1; i++) slope.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]));
+  for (let i = 0; i < n; i++) {
+    const a = slope[i - 1] ?? 0, b = slope[i] ?? slope[i - 1];
+    tan.push(i && i < n - 1 ? (a * b <= 0 ? 0 : (2 * a * b) / (a + b)) : i ? a : 0);
+  }
+  return points.slice(1).map(([x, y], i) => {
+    const [px, py] = points[i], h = (x - px) / 3;
+    return `C${r1(px + h)} ${r1(py + tan[i] * h)} ${r1(x - h)} ${r1(y - tan[i + 1] * h)} ${r1(x)} ${r1(y)}`;
+  }).join("");
+}
+
+function year(weeks, c, { from, to, edge, base, tall, size }) {
+  const peak = weeks.reduce((a, b) => (b.total > a.total ? b : a));
+  const step = (to - from) / (weeks.length - 1);
+  const at = weeks.map((w, i) => [from + i * step, base - (w.total / Math.max(1, peak.total)) * tall]);
+  const [px, py] = at[weeks.indexOf(peak)], half = size * 3.8;
+  let marks = text(Math.min(edge - half, Math.max(from + half, px)), py - 12, `${num(peak.total)} in one week`, c.ink, { size, anchor: "middle" });
+  let last = "";
+  weeks.forEach((w, i) => {
+    const date = new Date(`${w.end}T00:00:00Z`), m = date.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+    const opens = i ? m !== last : date.getUTCDate() <= 7;
+    if (opens && date.getUTCMonth() % 3 === 0 && at[i][0] < to - 24) marks += text(at[i][0], base + 28, m, c.soft, { size, anchor: i ? "middle" : "start" });
+    last = m;
   });
-  out += `<path d="M0 ${base + .5}H${W}" stroke="${c.rule}"/>`;
+  return { path: curve(at), start: at[0], end: at.at(-1), marks };
+}
 
-  // ranked rows
-  const rows = (x, top, title, list, bar, max) => {
-    out += text(x, top, title);
-    const most = Math.max(...list.map((l) => l.value));
-    list.forEach((l, i) => {
-      const y = top + 32 + i * 27, w = Math.max(3, (l.value / most) * max), r = Math.min(4, w);
-      out += text(x, y, l.name, { fill: c.ink });
-      out += `<path class="over" style="animation-delay:${300 + i * 60}ms" fill="${l.strong ? c.accent : c.rest}" d="M${x + bar} ${y - 12}h${r1(w - r)}q${r} 0 ${r} ${r}v${12 - 2 * r}q0 ${r} ${-r} ${r}H${x + bar}Z"/>`;
-      out += text(x + bar + w + 9, y, l.label, { fill: l.strong ? c.ink : c.soft });
-    });
-  };
+// Wide: name and year on one line. Narrow: the line wraps under the name, like writing does.
+export function line(s, c) {
+  const H = 226;
+  const wide = year(s.weeks, c, { from: 506, to: 838, edge: 846, base: 166, tall: 118, size: 15 });
+  const thin = year(s.weeks, c, { from: 8, to: 334, edge: 342, base: 192, tall: 62, size: 14 });
+  const fade = (id, x2, stops) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="${x2}" y1="0" y2="0">${stops.map(([o, col, a = 1]) => `<stop offset="${o}" stop-color="${col}" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
+  const into = ([x, y], base, run) => `L${r1(x - run)} ${base}C${r1(x - run / 2)} ${base} ${r1(x - run / 2)} ${r1(y)} ${r1(x)} ${r1(y)}`;
+  const stroke = (cls, d, paint) => `<path class="${cls}" pathLength="1" d="${d}" stroke="${paint}"/>`;
+  const dot = ([x, y], cls) => `<circle class="${cls}" cx="${r1(x)}" cy="${r1(y)}" r="5" fill="${c.accent}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${H}" font-family="${FONT}"><style>` +
+    `path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:draw 3.6s cubic-bezier(.45,.05,.35,1) backwards}` +
+    `.one{animation-duration:2.2s;animation-timing-function:ease-in}.two{animation-duration:1.5s;animation-delay:2.1s;animation-timing-function:ease-out}` +
+    `.late{animation:show .5s 3.3s ease-out backwards}@keyframes draw{from{stroke-dashoffset:1}}@keyframes show{from{opacity:0}}` +
+    `.thin{display:none}@media(max-width:600px){.wide{display:none}.thin{display:inline}}@media(prefers-reduced-motion:reduce){path,.late{animation:none!important}}</style>` +
+    fade("w", 846, [[0, c.ink, 0], [.022, c.ink], [.55, c.ink], [.595, c.accent], [1, c.accent]]) +
+    fade("n", 342, [[0, c.ink, 0], [.035, c.ink], [.93, c.ink], [1, c.ink, 0]]) +
+    fade("t", 342, [[0, c.accent, 0], [.05, c.accent], [1, c.accent]]) +
+    `<svg class="wide" viewBox="0 0 846 ${H}" width="100%" height="${H}" preserveAspectRatio="xMinYMid meet">` +
+    stroke("", `${place(NAME, .72, -8, 166)}${into(wide.start, 166, 20)}${wide.path}`, "url(#w)") +
+    dot(wide.end, "late") + `<g class="late">${wide.marks}</g></svg>` +
+    `<svg class="thin" viewBox="0 0 342 ${H}" width="100%" height="${H}" preserveAspectRatio="xMinYMid meet">` +
+    stroke("one", `${place(NAME, .5, -8, 90)}L342 90`, "url(#n)") + stroke("two", `M0 192${into(thin.start, 192, 8)}${thin.path}`, "url(#t)") +
+    dot(thin.end, "late") + `<g class="late">${thin.marks}</g></svg></svg>\n`;
+}
+
+const panel = (H, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 ${H}" width="410" height="${H}" font-family="${FONT}">${body}</svg>\n`;
+
+function bars(list, c, { top, left, most }) {
+  const max = Math.max(...list.map((l) => l.value)) || 1;
+  return `<g style="font-variant-numeric:tabular-nums">` + list.map((l, i) => {
+    const y = top + i * 27, w = Math.max(3, (l.value / max) * most), r = Math.min(4, w);
+    return text(0, y, l.name, c.ink) +
+      `<path fill="${l.strong ? c.accent : c.rest}" d="M${left} ${y - 11}h${r1(w - r)}q${r} 0 ${r} ${r}v${11 - 2 * r}q0 ${r} ${-r} ${r}H${left}Z"/>` +
+      text(left + w + 9, y, l.label, l.strong ? c.ink : c.soft);
+  }).join("") + "</g>";
+}
+
+export function history(s, c) {
   const years = Object.entries(s.byYear).slice(-6);
-  rows(0, 418, "By year", years.map(([y, n]) => ({ name: y, value: n, label: num(n), strong: y === s.year })), 58, 270);
-  rows(460, 418, "Languages in my public code", s.languages.map(([name, p]) => ({ name, value: p, label: `${Math.round(p * 100)}%`, strong: true })), 106, 226);
+  return panel(310, text(-5, 74, num(s.byYear[s.year] ?? 0), c.ink, { size: 76, weight: 600 }) + text(0, 106, `contributions in ${s.year}`, c.soft) +
+    bars(years.map(([y, n]) => ({ name: y, value: n, label: num(n), strong: y === s.year })), c, { top: 160, left: 52, most: 270 }));
+}
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -12 ${W} ${H}" width="${W}" height="${H}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"><style>path{transform-box:fill-box}.up{transform-origin:bottom;animation:up .7s cubic-bezier(.2,.7,.2,1) backwards}.over{transform-origin:left;animation:over .8s cubic-bezier(.2,.7,.2,1) backwards}@keyframes up{from{transform:scaleY(0)}}@keyframes over{from{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){path{animation:none!important}}</style>${out}</svg>\n`;
+export function streak(s, c) {
+  const plural = (n) => `${num(n)} day${n === 1 ? "" : "s"}`;
+  const figures = [[plural(s.current), "current streak"], [plural(s.longest), "longest streak"], [plural(s.active), `active in ${s.year}`]];
+  return panel(310, figures.map(([value, label], i) => text([0, 134, 272][i], 74, value, c.ink, { size: 28, weight: 600 }) + text([0, 134, 272][i], 106, label, c.soft)).join("") +
+    text(0, 160, "Languages in my public code", c.soft) +
+    bars(s.languages.map(([name, p]) => ({ name, value: p, label: `${Math.round(p * 100)}%` })), c, { top: 192, left: 96, most: 250 }));
 }
 
 export function write(data, today = new Date().toISOString().slice(0, 10)) {
   const summary = summarise(data, today);
   mkdirSync("assets", { recursive: true });
-  for (const [name, colours] of Object.entries(THEMES)) writeFileSync(`assets/activity-${name}.svg`, draw(summary, colours));
+  for (const [name, colours] of Object.entries(THEMES)) {
+    writeFileSync(`assets/ahmed-${name}.svg`, line(summary, colours));
+    writeFileSync(`assets/history-${name}.svg`, history(summary, colours));
+    writeFileSync(`assets/streak-${name}.svg`, streak(summary, colours));
+  }
   return summary;
 }
 

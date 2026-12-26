@@ -1,9 +1,4 @@
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/ahmed-dark.svg">
-  <img src="assets/ahmed-light.svg" width="100%" alt="ahmed, written in one line">
-</picture>
-</p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ahmed-dark.svg"><img src="assets/ahmed-light.svg" width="100%" height="226" alt="The name ahmed written in one line, which runs on into my last year of GitHub contributions"></picture></p>
 
 ### Hey, I'm Muhammad Ahmed, a full stack developer.
 
@@ -15,11 +10,11 @@ I build web apps front to back, mostly with Next.js and NestJS. Off the clock it
 
 ### How active I've been
 
+The green line after my name is my last 12 months on GitHub, week by week. It redraws every night.
+
 <p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/activity-dark.svg">
-  <img src="assets/activity-light.svg" width="100%" alt="My GitHub activity: contributions this year, current and longest streak, contributions per week, totals by year and the languages in my public code">
-</picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/history-dark.svg"><img src="assets/history-light.svg" width="410" alt="My GitHub contributions this year and in each year before it"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/streak-dark.svg"><img src="assets/streak-light.svg" width="410" alt="My current streak, longest streak, active days this year and the languages in my public code"></picture>
 </p>
 
 <br>
@@ -27,25 +22,12 @@ I build web apps front to back, mostly with Next.js and NestJS. Off the clock it
 ### What I work with
 
 <p>
-  <a href="https://www.typescriptlang.org"><img src="assets/tools/typescript.svg" width="44" height="44" alt="TypeScript" title="TypeScript"></a>
-  <a href="https://react.dev"><img src="assets/tools/react.svg" width="44" height="44" alt="React" title="React"></a>
-  <a href="https://nextjs.org"><img src="assets/tools/next.svg" width="44" height="44" alt="Next.js" title="Next.js"></a>
-  <a href="https://nestjs.com"><img src="assets/tools/nestjs.svg" width="44" height="44" alt="NestJS" title="NestJS"></a>
-  <a href="https://nodejs.org"><img src="assets/tools/node.svg" width="44" height="44" alt="Node.js" title="Node.js"></a>
-  <a href="https://tailwindcss.com"><img src="assets/tools/tailwind.svg" width="44" height="44" alt="Tailwind CSS" title="Tailwind CSS"></a>
-  <a href="https://www.python.org"><img src="assets/tools/python.svg" width="44" height="44" alt="Python" title="Python"></a>
-  <a href="https://www.postgresql.org"><img src="assets/tools/postgres.svg" width="44" height="44" alt="PostgreSQL" title="PostgreSQL"></a>
-  <a href="https://www.mongodb.com"><img src="assets/tools/mongodb.svg" width="44" height="44" alt="MongoDB" title="MongoDB"></a>
-  <a href="https://redis.io"><img src="assets/tools/redis.svg" width="44" height="44" alt="Redis" title="Redis"></a>
-  <a href="https://kafka.apache.org"><img src="assets/tools/kafka.svg" width="44" height="44" alt="Kafka" title="Kafka"></a>
-  <a href="https://www.docker.com"><img src="assets/tools/docker.svg" width="44" height="44" alt="Docker" title="Docker"></a>
-  <a href="https://aws.amazon.com"><img src="assets/tools/aws.svg" width="44" height="44" alt="AWS" title="AWS"></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/tools/front-dark.svg"><img src="assets/tools/front-light.svg" width="140" alt="Front end: TypeScript, React, Next.js, Tailwind"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/tools/back-dark.svg"><img src="assets/tools/back-light.svg" width="140" alt="Back end: NestJS, Node.js, Python"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/tools/data-dark.svg"><img src="assets/tools/data-light.svg" width="140" alt="Data: PostgreSQL, MongoDB, Redis, Kafka"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/tools/cloud-dark.svg"><img src="assets/tools/cloud-light.svg" width="140" alt="Cloud: Docker, AWS"></picture>
 </p>
-
-<br>
 
 ### Recent work
 
 [Incident Agent](https://github.com/ahmed20008/production-incident-report-agent) &nbsp;&nbsp; [FireSight](https://github.com/ahmed20008/FireSight-Frontend)
-
-<sub>The activity chart redraws itself every night.</sub>
