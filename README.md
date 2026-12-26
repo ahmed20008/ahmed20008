@@ -13,8 +13,8 @@ I build web apps front to back, mostly with Next.js and NestJS. Off the clock it
 The green line after my name is my last 12 months on GitHub, week by week. It redraws every night.
 
 <p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/history-dark.svg"><img src="assets/history-light.svg" width="410" alt="My GitHub contributions this year and in each year before it"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/streak-dark.svg"><img src="assets/streak-light.svg" width="410" alt="My current streak, longest streak, active days this year and the languages in my public code"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/history-dark.svg"><img src="assets/history-light.svg" width="400" alt="My GitHub contributions this year and in each year before it"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/streak-dark.svg"><img src="assets/streak-light.svg" width="400" alt="My current streak, longest streak, active days this year and the languages in my public code"></picture>
 </p>
 
 <br>
