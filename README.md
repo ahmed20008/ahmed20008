@@ -4,7 +4,7 @@
 
 I build web apps front to back, mostly with Next.js and NestJS. Off the clock it's games and the gym.
 
-[Portfolio](https://muhammad-ahmed.netlify.app) &nbsp;&nbsp; [LinkedIn](https://www.linkedin.com/in/muhammad-ahmed20008/) &nbsp;&nbsp; [Twitter](https://twitter.com/insightsByAhmed) &nbsp;&nbsp; [YouTube](https://www.youtube.com/channel/UChHutdJgVkr34CV1M813gFg) &nbsp;&nbsp; [Instagram](https://www.instagram.com/sss.ahm7/) &nbsp;&nbsp; [Email](mailto:sss.ahm7@gmail.com)
+[Portfolio](https://ahmedamir.framer.website/) &nbsp;&nbsp; [LinkedIn](https://www.linkedin.com/in/ahmed20008/) &nbsp;&nbsp; [Instagram](https://www.instagram.com/sss.ahm7/) &nbsp;&nbsp; [Email](mailto:sss.ahm7@gmail.com)
 
 <br>
 
