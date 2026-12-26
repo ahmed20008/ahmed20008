@@ -34,6 +34,7 @@ async function load(login) {
   const years = user.contributionsCollection.contributionYears;
   const calendars = await gql(
     years.map((y) => `y${y}:contributionsCollection(from:"${y}-01-01T00:00:00Z",to:"${y}-12-31T23:59:59Z"){
+      totalCommitContributions totalPullRequestContributions restrictedContributionsCount
       contributionCalendar{weeks{contributionDays{date contributionCount}}}}`).join("\n"),
     login,
   );
@@ -43,37 +44,58 @@ async function load(login) {
   const days = Object.values(calendars)
     .flatMap((c) => c.contributionCalendar.weeks.flatMap((w) => w.contributionDays))
     .map((d) => [d.date, d.contributionCount]);
-  return { languages, days };
+  const sum = (key) => Object.values(calendars).reduce((n, c) => n + c[key], 0);
+  return {
+    languages, days,
+    commits: sum("totalCommitContributions"), prs: sum("totalPullRequestContributions"), hidden: sum("restrictedContributionsCount"),
+  };
 }
 
-export function summarise({ days, languages }, today) {
+const utc = (date) => new Date(`${date}T00:00:00Z`);
+const show = (date, options) => utc(date).toLocaleString("en-GB", { timeZone: "UTC", ...options });
+const short = (date) => `${utc(date).getUTCDate()} ${utc(date).toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`;
+const total = (days) => days.reduce((n, d) => n + d[1], 0);
+
+export function summarise({ days, languages, commits = 0, prs = 0, hidden = 0 }, today) {
   days = days.filter(([date]) => date <= today).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  const year = today.slice(0, 4);
   const byYear = {};
-  let run = 0, longest = 0;
-  for (const [date, count] of days) {
-    byYear[date.slice(0, 4)] = (byYear[date.slice(0, 4)] ?? 0) + count;
-    run = count ? run + 1 : 0;
-    longest = Math.max(longest, run);
+  let run = [], longest = [];
+  for (const day of days) {
+    byYear[day[0].slice(0, 4)] = (byYear[day[0].slice(0, 4)] ?? 0) + day[1];
+    run = day[1] ? [...run, day[0]] : [];
+    if (run.length > longest.length) longest = run;
   }
   // a quiet today doesn't end the streak until the day is over
-  let i = days.length - 1, current = 0;
+  let i = days.length - 1;
+  const current = [];
   if (!days[i][1]) i--;
-  while (i >= 0 && days[i][1]) current++, i--;
+  while (i >= 0 && days[i][1]) current.unshift(days[i--][0]);
 
   // 52 full weeks counted back from today, so the last point is never a half week
   const recent = days.slice(-52 * 7);
   const weeks = [];
   for (let w = 0; w < recent.length; w += 7) {
     const chunk = recent.slice(w, w + 7);
-    weeks.push({ end: chunk.at(-1)[0], total: chunk.reduce((n, d) => n + d[1], 0) });
+    weeks.push({ end: chunk.at(-1)[0], total: total(chunk) });
   }
+  const weekdays = [1, 2, 3, 4, 5, 6, 0].map((n) => {
+    const own = recent.filter(([d]) => utc(d).getUTCDay() === n);
+    return { name: own.length ? show(own[0][0], { weekday: "long" }) : "", value: total(own) };
+  });
+  // this month and the eleven before it
+  const months = [];
+  for (let back = 11; back >= 0; back--) {
+    const first = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 - back, 1)).toISOString().slice(0, 10);
+    months.push({ name: show(first, { month: "long" }), value: total(days.filter(([d]) => d.startsWith(first.slice(0, 7)))) });
+  }
+  const last = days.slice(-365), active = last.filter((d) => d[1]).length, all = total(days);
   const code = Object.entries(languages).filter(([name]) => !MARKUP.includes(name)).sort((a, b) => b[1] - a[1]);
   const size = code.reduce((n, l) => n + l[1], 0);
   return {
-    year, byYear, longest, current, weeks,
-    active: days.filter(([d, c]) => c && d.startsWith(year)).length,
-    languages: code.slice(0, 4).map(([name, s]) => [name, s / size]),
+    year: today.slice(0, 4), byYear, longest, current, weeks, weekdays, months, active, all, commits, prs,
+    since: days[0][0].slice(0, 4), lastYear: total(last), window: last.length,
+    average: active ? total(last) / active : 0, best: days.reduce((a, b) => (b[1] > a[1] ? b : a)), hidden: all ? hidden / all : 0,
+    languages: code.slice(0, 4).map(([name, n]) => [name, n / size]),
   };
 }
 
@@ -153,28 +175,64 @@ function bars(list, c, { top, left, most }) {
   }).join("") + "</g>";
 }
 
+// up to three figures side by side: value, what it is, when or where
+const figures = (list, c, y) => list.map(([value, label, note], i) => {
+  const x = [0, 134, 272][i];
+  return text(x, y, value, c.ink, { size: 28, weight: 600 }) + text(x, y + 32, label, c.ink) + text(x, y + 55, note, c.soft, { size: 15 });
+}).join("");
+const count = (list) => `${num(list.length)} day${list.length === 1 ? "" : "s"}`;
+
 export function history(s, c) {
   const years = Object.entries(s.byYear).slice(-6);
-  return panel(310, text(-5, 74, num(s.byYear[s.year] ?? 0), c.ink, { size: 76, weight: 600 }) + text(0, 106, `contributions in ${s.year}`, c.soft) +
-    bars(years.map(([y, n]) => ({ name: y, value: n, label: num(n), strong: y === s.year })), c, { top: 160, left: 52, most: 270 }));
+  return panel(352, text(-5, 74, num(s.lastYear), c.ink, { size: 76, weight: 600 }) + text(0, 106, "contributions", c.ink) + text(0, 129, "in the last 12 months", c.soft, { size: 15 }) +
+    bars(years.map(([y, n]) => ({ name: y, value: n, label: num(n), strong: y === s.year })), c, { top: 184, left: 52, most: 270 }));
 }
 
 export function streak(s, c) {
-  const plural = (n) => `${num(n)} day${n === 1 ? "" : "s"}`;
-  const figures = [[plural(s.current), "current streak"], [plural(s.longest), "longest streak"], [plural(s.active), `active in ${s.year}`]];
-  return panel(310, figures.map(([value, label], i) => text([0, 134, 272][i], 74, value, c.ink, { size: 28, weight: 600 }) + text([0, 134, 272][i], 106, label, c.soft)).join("") +
-    text(0, 160, "Languages in my public code", c.soft) +
-    bars(s.languages.map(([name, p]) => ({ name, value: p, label: `${Math.round(p * 100)}%` })), c, { top: 192, left: 96, most: 250 }));
+  const run = s.longest;
+  return panel(352, figures([
+    [count(s.current), "current streak", s.current.length ? `since ${short(s.current[0])}` : ""],
+    [count(run), "longest streak", run.length > 1 ? `${short(run[0])} to ${short(run.at(-1))}` : ""],
+    [`${num(s.active)} day${s.active === 1 ? "" : "s"}`, "active", `of the last ${s.window}`],
+  ], c, 74) + text(0, 184, "Languages in my public code", c.soft) +
+    bars(s.languages.map(([name, p]) => ({ name, value: p, label: `${Math.round(p * 100)}%` })), c, { top: 216, left: 96, most: 250 }));
 }
+
+// upright columns with the biggest one picked out and named in the title
+export function columns(title, list, c) {
+  const base = 200, tall = 118, slot = 352 / (list.length - 1), wide = list.length > 7 ? 18 : 26;
+  const max = Math.max(...list.map((l) => l.value)), top = list.find((l) => l.value === max);
+  return panel(276, text(0, 22, `${title}${max ? `: ${top.name}` : ""}`, c.ink) + list.map((l, i) => {
+    const x = 14 + i * slot, h = l.value ? Math.max(3, (l.value / max) * tall) : 0, r = Math.min(4, h);
+    return (h ? `<path fill="${l === top ? c.accent : c.rest}" d="M${r1(x - wide / 2)} ${base}v${r1(r - h)}q0 ${-r} ${r} ${-r}h${wide - 2 * r}q${r} 0 ${r} ${r}V${base}Z"/>` : "") +
+      text(x, base - h - 8, num(l.value), l === top ? c.ink : c.soft, { size: 14, anchor: "middle" }) +
+      text(x, base + 24, l.name.slice(0, 3), l === top ? c.ink : c.soft, { size: 14, anchor: "middle" });
+  }).join(""));
+}
+
+export const totals = (s, c) => panel(122, figures([
+  [num(s.all), "in total", `since ${s.since}`],
+  [num(s.best[1]), "on my best day", `${short(s.best[0])} ${s.best[0].slice(0, 4)}`],
+  [s.average.toFixed(1), "per active day", "last 12 months"],
+], c, 30));
+
+export const split = (s, c) => panel(122, figures([
+  [`${Math.round(s.hidden * 100)}%`, "private work", "of the total"],
+  [num(s.commits), "commits", "in public repos"],
+  [num(s.prs), "pull requests", "in public repos"],
+], c, 30));
+
+const PICTURES = {
+  ahmed: line, history, streak, totals, split,
+  months: (s, c) => columns("Busiest month", s.months, c),
+  weekdays: (s, c) => columns("Busiest day", s.weekdays, c),
+};
 
 export function write(data, today = new Date().toISOString().slice(0, 10)) {
   const summary = summarise(data, today);
   mkdirSync("assets", { recursive: true });
-  for (const [name, colours] of Object.entries(THEMES)) {
-    writeFileSync(`assets/ahmed-${name}.svg`, line(summary, colours));
-    writeFileSync(`assets/history-${name}.svg`, history(summary, colours));
-    writeFileSync(`assets/streak-${name}.svg`, streak(summary, colours));
-  }
+  for (const [theme, colours] of Object.entries(THEMES))
+    for (const [name, picture] of Object.entries(PICTURES)) writeFileSync(`assets/${name}-${theme}.svg`, picture(summary, colours));
   return summary;
 }
 
